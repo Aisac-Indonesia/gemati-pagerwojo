@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="promo/logo.png" alt="Logo GEMATI Pagerwojo — telur emas dilindungi lingkaran daun hijau" width="140">
+  <img src="promo/logo.webp" alt="Logo GEMATI Pagerwojo — telur emas dilindungi lingkaran daun hijau" width="140">
 </p>
 
 # GEMATI Pagerwojo
@@ -287,22 +287,22 @@ spesifikasi brand di [`dataroom/01-DESIGN-TOKENS.md`](dataroom/01-DESIGN-TOKENS.
 
 | Aset | File | Kegunaan |
 | --- | --- | --- |
-| Logo mark | `promo/logo.png` | Ikon / avatar (1024x1024, dari design tokens) |
-| Logo lockup | `promo/logo-wordmark.png` | Docs, kop surat, slide |
-| Software box | `promo/software-box.png` | Render produk 3D |
-| Poster | `promo/poster.png` | Key art / cetak (portrait) |
-| Banner | `promo/banner.png` | Hero wide / header README |
+| Logo mark | `promo/logo.webp` | Ikon / avatar (1024x1024, dari design tokens) |
+| Logo lockup | `promo/logo-wordmark.webp` | Docs, kop surat, slide |
+| Software box | `promo/software-box.webp` | Render produk 3D |
+| Poster | `promo/poster.webp` | Key art / cetak (portrait) |
+| Banner | `promo/banner.webp` | Hero wide / header README |
 | Social preview | `promo/social-preview.png` | GitHub/Open Graph (1280x640) |
-| Feature showcase | `promo/feature-showcase.png` | Dashboard, Data Balita, Validasi, Laporan |
+| Feature showcase | `promo/feature-showcase.webp` | Dashboard, Data Balita, Validasi, Laporan |
 | Social square | `promo/social-square.png` | Post IG / X (1:1) |
 | Video iklan | `promo/gemati-ad-15s.mp4` | Iklan 15 detik 1080p + audio |
 
 Palet brand: hijau `#2e7d32`, amber telur `#FBC02D`, hijau-hitam `#0b140f`.
 
 <p align="center">
-  <img src="promo/software-box.png" alt="Kemasan GEMATI Pagerwojo — krat telur dengan sleve hijau" width="380">
+  <img src="promo/software-box.webp" alt="Kemasan GEMATI Pagerwojo — krat telur dengan sleve hijau" width="380">
   &nbsp;&nbsp;
-  <img src="promo/poster.png" alt="Poster GEMATI Pagerwojo — telur emas dan daun" width="380">
+  <img src="promo/poster.webp" alt="Poster GEMATI Pagerwojo — telur emas dan daun" width="380">
 </p>
 
 ---
