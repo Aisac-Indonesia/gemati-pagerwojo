@@ -16,3 +16,7 @@ npm-debug.log*
 coverage
 drizzle/meta/_journal.json.bak
 dataroom/screenshots/_raw_all
+# Graphify local cache
+graphify-out/cache/
+graphify-out/graph.html
+graphify-out/manifest.json

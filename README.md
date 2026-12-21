@@ -304,3 +304,56 @@ Palet brand: hijau `#2e7d32`, amber telur `#FBC02D`, hijau-hitam `#0b140f`.
   &nbsp;&nbsp;
   <img src="promo/poster.png" alt="Poster GEMATI Pagerwojo — telur emas dan daun" width="380">
 </p>
+
+---
+
+<!-- GRAPHIFY:START -->
+## Architecture & Code Graph (Graphify)
+
+> **For AI Agents & Engineers:** Start here before grepping the repository. Read [`docs/architecture/GRAPH_REPORT.md`](docs/architecture/GRAPH_REPORT.md) or query [`graphify-out/graph.json`](graphify-out/graph.json) to trace dependencies and blast radius with minimal context tokens.
+
+| Metric | Value |
+|---|---|
+| **Code Files Indexed** | 155 files (~13,822 LoC, avg 89 LoC/file) |
+| **AST Knowledge Graph** | 836 nodes · 3,141 edges · 25 communities |
+| **Import Cycles** | 0 |
+| **Graph Snapshot Commit** | `0bbad9a` (2026-12-21) |
+
+### Layer Breakdown
+| Layer | Files | LoC |
+|---|---:|---:|
+| **Modules / Services** | 38 | 7,814 |
+| **UI Components** | 15 | 1,674 |
+| **API / Routes** | 49 | 1,504 |
+| **Core Libs** | 15 | 1,062 |
+| **Database / Models** | 7 | 1,000 |
+| **Pages / Views** | 30 | 713 |
+| **Middleware** | 1 | 55 |
+
+### Top God Nodes (Highest Blast Radius)
+| Symbol | File | Connections |
+|---|---|---:|
+| `handle()` | `src/lib/api.ts` | 120 |
+| `requireAuth()` | `src/lib/api.ts` | 114 |
+| `ok()` | `src/lib/api.ts` | 112 |
+| `logAudit()` | `src/modules/auth/service.ts` | 75 |
+| `apiFetch()` | `src/lib/useApi.ts` | 64 |
+| `api.ts` | `src/lib/api.ts` | 63 |
+| `bad()` | `src/lib/api.ts` | 59 |
+| `balita/service.ts` | `src/modules/balita/service.ts` | 54 |
+
+### Artifacts & Quick Agent Commands
+- **Human & Agent Report:** [`docs/architecture/GRAPH_REPORT.md`](docs/architecture/GRAPH_REPORT.md)
+- **Interactive Offline Graph (HTML):** [`docs/architecture/code_graph_report.html`](docs/architecture/code_graph_report.html)
+- **Queryable Graph JSON:** [`graphify-out/graph.json`](graphify-out/graph.json)
+
+```bash
+# Refresh AST graph locally (zero LLM cost)
+graphify update . --force
+
+# Query connections / blast radius without full-repo grep
+graphify explain "<SymbolName>" --graph graphify-out/graph.json
+graphify affected "<SymbolName>" --graph graphify-out/graph.json
+graphify path "<FromNode>" "<ToNode>" --graph graphify-out/graph.json
+```
+<!-- GRAPHIFY:END -->

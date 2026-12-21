@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Code Graph & Architecture — Aisac-Indonesia/gemati-pagerwojo</title>
+<style>
+  :root {
+    --bg: #0d1117; --card: #161b22; --card2: #0f141b; --border: #2b323c;
+    --fg: #e6edf3; --muted: #8b949e; --primary: #2ea043; --primary-fg: #ffffff;
+    --warn: #d29922; --err: #f85149; --accent: #58a6ff;
+    --c1: #2ea043; --c2: #d29922; --c3: #58a6ff; --c4: #bc8cff;
+    --c5: #f778ba; --c6: #39c5cf; --c7: #f85149; --c8: #8b949e;
+  }
+  [data-theme="light"] {
+    --bg: #f6f8fa; --card: #ffffff; --card2: #f0f3f6; --border: #d0d7de;
+    --fg: #1f2328; --muted: #59636e; --primary: #1f883d; --primary-fg: #ffffff;
+    --warn: #9a6700; --err: #cf222e; --accent: #0969da;
+    --c1: #1f883d; --c2: #bf8700; --c3: #0969da; --c4: #8250df;
+    --c5: #bf3989; --c6: #0e7490; --c7: #cf222e; --c8: #59636e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 18px 20px 36px; display: flex; flex-direction: column; gap: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 14px; font-weight: 600; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-family: ui-monospace, SFMono-Regular, monospace; }
+  .badge.ok { border-color: var(--primary); color: var(--primary); }
+  .btn { font-size: 12px; padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer; }
+  .btn:hover { border-color: var(--primary); }
+  .btn.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .kpi-lbl { font-size: 11px; color: var(--muted); }
+  .kpi-val { font-size: 21px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: var(--muted); }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .panel { display: none; flex-direction: column; gap: 14px; }
+  .panel.show { display: flex; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  input[type=search] { background: var(--card2); border: 1px solid var(--border); color: var(--fg); border-radius: 8px; padding: 6px 10px; font-size: 12px; width: 240px; max-width: 100%; outline: none; }
+  input[type=search]:focus { border-color: var(--primary); }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--card2); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .pill.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .graph-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; }
+  @media (max-width: 960px) { .graph-grid { grid-template-columns: 1fr; } }
+  .canvas-box { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 540px; touch-action: none; }
+  .canvas-hud { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; justify-content: space-between; pointer-events: none; gap: 8px; flex-wrap: wrap; }
+  .hud-pill { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: var(--bg); opacity: 0.92; border: 1px solid var(--border); color: var(--muted); font-family: ui-monospace, monospace; }
+  .inspector { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; max-height: 540px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .bar-row { margin-bottom: 10px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 12px; gap: 8px; margin-bottom: 4px; }
+  .bar-track { width: 100%; height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .nav-item { width: 100%; text-align: left; font-size: 11px; padding: 4px 8px; margin-bottom: 4px; border-radius: 6px; border: 1px solid var(--border); background: var(--card2); color: var(--fg); cursor: pointer; display: flex; justify-content: space-between; gap: 6px; }
+  .nav-item:hover { border-color: var(--primary); }
+  .chip { font-size: 11px; padding: 2px 7px; border-radius: 5px; background: var(--card2); border: 1px solid var(--border); font-family: ui-monospace, monospace; display: inline-block; margin: 2px 3px 2px 0; }
+  .stat-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+  .stat-mini > div { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 6px; font-size: 11px; }
+  .stat-mini b { display: block; font-size: 14px; margin-top: 2px; }
+  .comm-card { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: left; cursor: pointer; color: var(--fg); }
+  .comm-card:hover { border-color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="badges">
+        <span class="badge">Aisac-Indonesia/gemati-pagerwojo</span>
+        <span class="badge ok">Graphify AST · 100% Offline HTML</span>
+        <span class="badge">Commit 0bbad9a</span>
+      </div>
+      <h1>Peta Coding &amp; Arsitektur — gemati-pagerwojo</h1>
+      <div class="sub">Dibuat otomatis via Graphify Tree-sitter AST (2026-12-21) · Klik node untuk cek blast radius &amp; simbol AST.</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="themeBtn" class="btn" type="button">Light / Dark</button>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpiGrid"></section>
+
+  <nav class="tabs">
+    <button class="btn active tab-btn" data-tab="graph" type="button">1. Grafik Coding Interaktif</button>
+    <button class="btn tab-btn" data-tab="gods" type="button">2. God Nodes &amp; Aliran Layer</button>
+    <button class="btn tab-btn" data-tab="comms" type="button">3. Komunitas &amp; Daftar File</button>
+  </nav>
+
+  <section id="tab-graph" class="panel show">
+    <div class="card">
+      <div class="toolbar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="modeLayered" class="btn active" type="button">Mode Layer (Arsitektur)</button>
+          <button id="modeForce" class="btn" type="button">Mode Force-Directed</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <input id="searchBox" type="search" placeholder="Cari file / simbol AST..." />
+          <button id="zoomIn" class="btn" type="button">+</button>
+          <button id="zoomOut" class="btn" type="button">−</button>
+          <button id="zoomReset" class="btn" type="button">Reset</button>
+        </div>
+      </div>
+      <div class="pills" id="layerPills"></div>
+    </div>
+
+    <div class="graph-grid">
+      <div class="canvas-box">
+        <canvas id="cv"></canvas>
+        <div class="canvas-hud">
+          <span class="hud-pill">Klik node: inspeksi · Drag: geser · Scroll: zoom</span>
+          <span class="hud-pill" id="hudCount"></span>
+        </div>
+      </div>
+      <aside class="inspector">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;">
+          <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Inspektor Node</span>
+          <button id="clearSel" class="btn" style="display:none;padding:2px 7px;font-size:11px;" type="button">Reset</button>
+        </div>
+        <div id="inspBody" style="font-size:12px;"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="tab-gods" class="panel">
+    <div class="grid2">
+      <div class="card">
+        <h2>Top God Nodes (Abstraksi Paling Sentral)</h2>
+        <div class="sub" style="margin-bottom:12px;">Perubahan pada simbol ini berdampak luas ke seluruh codebase.</div>
+        <div id="godList"></div>
+      </div>
+      <div class="card">
+        <h2>Dependensi Antar-Layer</h2>
+        <div class="sub" style="margin-bottom:12px;">Aliran impor &amp; pemanggilan lintas layer berdasarkan AST Graphify.</div>
+        <div id="crossList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-comms" class="panel">
+    <div class="card">
+      <h2>Komunitas Kode (Louvain Clustering)</h2>
+      <div class="sub" style="margin-bottom:12px;">Klik komunitas untuk memfilter node-nya di tab Grafik Coding Interaktif.</div>
+      <div class="grid3" id="commGrid"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const STATS = {"files":155,"total_loc":13822,"avg_loc":89,"max_loc":398,"ast_nodes":836,"ast_edges":3141,"communities":25,"cycles":0,"commit":"0bbad9a","generated_at":"2026-12-21"};
+const DATA = {"files":[["src/app/(app)/audit/page.tsx","Pages / Views",5,0,1,4,["AuditPage()","audit/page.tsx"]],["src/app/(app)/balita/[id]/edit/page.tsx","Pages / Views",6,0,0,0,["BalitaEditPage()","edit/page.tsx"]],["src/app/(app)/balita/[id]/page.tsx","Pages / Views",6,0,1,11,["BalitaDetailPage()","[id]/page.tsx"]],["src/app/(app)/balita/baru/page.tsx","Pages / Views",5,0,0,0,["BalitaBaruPage()","balita/baru/page.tsx"]],["src/app/(app)/balita/page.tsx","Pages / Views",25,0,2,22,["BalitaPage()","balita/page.tsx"]],["src/app/(app)/dashboard/page.tsx","Pages / Views",12,0,4,5,["DashboardPage()","dashboard/page.tsx"]],["src/app/(app)/deployment/page.tsx","Pages / Views",9,0,2,1,["DeploymentPage()","deployment/page.tsx"]],["src/app/(app)/desa/page.tsx","Pages / Views",5,0,1,8,["DesaPage()","desa/page.tsx"]],["src/app/(app)/kader/page.tsx","Pages / Views",13,0,1,16,["KaderPage()","kader/page.tsx"]],["src/app/(app)/laporan/page.tsx","Pages / Views",5,0,1,19,["LaporanPage()","laporan/page.tsx"]],["src/app/(app)/layout.tsx","Pages / Views",18,0,2,1,["(app)/layout.tsx","AppLayout()"]],["src/app/(app)/pendampingan-data/page.tsx","Pages / Views",5,0,1,20,["PendampinganDataPage()","pendampingan-data/page.tsx"]],["src/app/(app)/pendampingan/baru/page.tsx","Pages / Views",5,0,0,0,["PendampinganBaruPage()","pendampingan/baru/page.tsx"]],["src/app/(app)/pendampingan/page.tsx","Pages / Views",12,0,2,1,["PendampinganPage()","pendampingan/page.tsx"]],["src/app/(app)/pengaturan/page.tsx","Pages / Views",5,0,1,6,["PengaturanPage()","pengaturan/page.tsx"]],["src/app/(app)/pengukuran/baru/page.tsx","Pages / Views",5,0,0,0,["PengukuranBaruPage()","pengukuran/baru/page.tsx"]],["src/app/(app)/pengukuran/page.tsx","Pages / Views",12,0,2,1,["PengukuranPage()","pengukuran/page.tsx"]],["src/app/(app)/posyandu/page.tsx","Pages / Views",9,0,2,1,["PosyanduPage()","posyandu/page.tsx"]],["src/app/(app)/ppkbd/page.tsx","Pages / Views",13,0,1,16,["PpkbdPage()","ppkbd/page.tsx"]],["src/app/(app)/profil/page.tsx","Pages / Views",5,0,1,12,["Profil()","profil/page.tsx"]],["src/app/(app)/rekapitulasi/page.tsx","Pages / Views",5,0,1,4,["RekapitulasiPage()","rekapitulasi/page.tsx"]],["src/app/(app)/riwayat/page.tsx","Pages / Views",5,0,1,4,["RiwayatPage()","riwayat/page.tsx"]],["src/app/(app)/statistik/page.tsx","Pages / Views",5,0,1,4,["StatistikPage()","statistik/page.tsx"]],["src/app/(app)/users/page.tsx","Pages / Views",12,0,1,16,["UsersPage()","users/page.tsx"]],["src/app/(app)/validasi/page.tsx","Pages / Views",5,0,1,4,["ValidasiPage()","validasi/page.tsx"]],["src/app/api/audit/route.ts","API / Routes",20,0,3,0,["GET()","audit/route.ts"]],["src/app/api/auth/login/route.ts","API / Routes",47,0,4,1,["POST()","login/route.ts","schema"]],["src/app/api/auth/logout/route.ts","API / Routes",9,0,2,1,["POST()","logout/route.ts"]],["src/app/api/auth/me/route.ts","API / Routes",10,0,2,1,["GET()","me/route.ts"]],["src/app/api/balita/[id]/restore/route.ts","API / Routes",19,0,3,0,["Ctx","PATCH()","balita/[id]/restore/route.ts"]],["src/app/api/balita/[id]/route.ts","API / Routes",54,0,3,0,["Ctx","DELETE()","GET()","PUT()","balita/[id]/route.ts"]],["src/app/api/balita/import/route.ts","API / Routes",22,0,3,0,["POST()","balita/import/route.ts"]],["src/app/api/balita/posyandu/route.ts","API / Routes",13,0,2,0,["GET()","balita/posyandu/route.ts"]],["src/app/api/balita/route.ts","API / Routes",62,0,4,0,["GET()","POST()","balita/route.ts","schema"]],["src/app/api/balita/trashed/route.ts","API / Routes",22,0,3,0,["GET()","balita/trashed/route.ts"]],["src/app/api/bulk/[entity]/route.ts","API / Routes",54,0,3,0,["Ctx","LABEL","POST()","[entity]/route.ts","schema"]],["src/app/api/dashboard/route.ts","API / Routes",11,0,2,0,["GET()","dashboard/route.ts"]],["src/app/api/desa/[id]/restore/route.ts","API / Routes",14,0,3,0,["PATCH()","desa/[id]/restore/route.ts"]],["src/app/api/desa/[id]/route.ts","API / Routes",41,0,3,0,["Ctx","DELETE()","GET()","PUT()","desa/[id]/route.ts"]],["src/app/api/desa/import/route.ts","API / Routes",21,0,3,0,["POST()","desa/import/route.ts"]],["src/app/api/desa/route.ts","API / Routes",45,0,4,0,["GET()","POST()","desa/route.ts","schema"]],["src/app/api/desa/trashed/route.ts","API / Routes",15,0,3,0,["GET()","desa/trashed/route.ts"]],["src/app/api/kader/import/route.ts","API / Routes",21,0,3,0,["POST()","kader/import/route.ts"]],["src/app/api/pendampingan/[id]/restore/route.ts","API / Routes",19,0,3,0,["PATCH()","pendampingan/[id]/restore/route.ts"]],["src/app/api/pendampingan/[id]/route.ts","API / Routes",57,0,3,0,["Ctx","DELETE()","GET()","PUT()","pendampingan/[id]/route.ts"]],["src/app/api/pendampingan/import/route.ts","API / Routes",21,0,3,0,["POST()","pendampingan/import/route.ts"]],["src/app/api/pendampingan/route.ts","API / Routes",66,0,4,0,["GET()","POST()","pendampingan/route.ts","schema"]],["src/app/api/pendampingan/trashed/route.ts","API / Routes",22,0,3,0,["GET()","pendampingan/trashed/route.ts"]],["src/app/api/pengukuran/[id]/restore/route.ts","API / Routes",19,0,3,0,["PATCH()","pengukuran/[id]/restore/route.ts"]],["src/app/api/pengukuran/[id]/route.ts","API / Routes",55,0,3,0,["Ctx","DELETE()","GET()","PUT()","pengukuran/[id]/route.ts"]],["src/app/api/pengukuran/import/route.ts","API / Routes",21,0,3,0,["POST()","pengukuran/import/route.ts"]],["src/app/api/pengukuran/route.ts","API / Routes",56,0,4,0,["GET()","POST()","pengukuran/route.ts","schema"]],["src/app/api/pengukuran/trashed/route.ts","API / Routes",22,0,3,0,["GET()","pengukuran/trashed/route.ts"]],["src/app/api/posyandu/[id]/restore/route.ts","API / Routes",14,0,3,0,["PATCH()","posyandu/[id]/restore/route.ts"]],["src/app/api/posyandu/[id]/route.ts","API / Routes",41,0,3,0,["Ctx","DELETE()","GET()","PUT()","posyandu/[id]/route.ts"]],["src/app/api/posyandu/import/route.ts","API / Routes",15,0,3,0,["POST()","posyandu/import/route.ts"]],["src/app/api/posyandu/route.ts","API / Routes",31,0,4,0,["GET()","POST()","api/posyandu/route.ts","schema"]],["src/app/api/posyandu/trashed/route.ts","API / Routes",13,0,3,0,["GET()","posyandu/trashed/route.ts"]],["src/app/api/ppkbd/import/route.ts","API / Routes",21,0,3,0,["POST()","ppkbd/import/route.ts"]],["src/app/api/profil/route.ts","API / Routes",65,0,4,0,["GET()","PUT()","profil/route.ts","schema"]],["src/app/api/rekap/route.ts","API / Routes",23,0,2,0,["GET()","rekap/route.ts"]],["src/app/api/settings/route.ts","API / Routes",42,0,3,0,["GET()","PUT()","schema","settings/route.ts"]],["src/app/api/superadmin/db-test/route.ts","API / Routes",26,0,2,0,["POST()","db-test/route.ts","schema"]],["src/app/api/superadmin/deployment/route.ts","API / Routes",102,0,4,9,["GET()","PUT()","deployment/route.ts","schema"]],["src/app/api/sync/sheets/route.ts","API / Routes",33,0,2,11,["GET()","dynamic","sheets/route.ts","tokenOk()"]],["src/app/api/users/[id]/reset-password/route.ts","API / Routes",14,0,3,0,["PATCH()","reset-password/route.ts"]],["src/app/api/users/[id]/restore/route.ts","API / Routes",17,0,3,0,["PATCH()","users/[id]/restore/route.ts"]],["src/app/api/users/[id]/route.ts","API / Routes",41,0,3,0,["Ctx","DELETE()","GET()","PUT()","users/[id]/route.ts"]],["src/app/api/users/[id]/toggle-active/route.ts","API / Routes",14,0,3,0,["PATCH()","toggle-active/route.ts"]],["src/app/api/users/import/route.ts","API / Routes",21,0,3,0,["POST()","users/import/route.ts"]],["src/app/api/users/route.ts","API / Routes",43,0,4,0,["GET()","POST()","schema","users/route.ts"]],["src/app/api/users/trashed/route.ts","API / Routes",16,0,3,0,["GET()","users/trashed/route.ts"]],["src/app/api/validasi/[tipe]/[id]/route.ts","API / Routes",41,0,3,0,["AKSI","Ctx","PATCH()","TIPE","[tipe]/[id]/route.ts","schema"]],["src/app/api/validasi/route.ts","API / Routes",13,0,2,0,["GET()","validasi/route.ts"]],["src/app/error.tsx","Pages / Views",35,0,0,2,["Error()"]],["src/app/layout.tsx","Pages / Views",29,0,2,1,["RootLayout()","app/layout.tsx","metadata"]],["src/app/login/page.tsx","Pages / Views",181,0,1,12,["LoginPage()","login/page.tsx","submit()"]],["src/app/not-found.tsx","Pages / Views",25,0,0,23,["NotFound()"]],["src/app/page.tsx","Pages / Views",231,0,0,24,["LandingPage()","app/page.tsx"]],["src/components/Logo.tsx","UI Components",33,1,1,1,["Logo()"]],["src/components/charts/Charts.tsx","UI Components",223,3,1,5,["AreaChartMini()","BarChartMini()","CHART","ChartCard()","DonutChart()","LineChartMini()","Point","Slice"]],["src/components/charts/PetaSebaran.tsx","UI Components",59,1,0,5,["DesaPeta","PetaSebaran()","icon"]],["src/components/layout/AppShell.tsx","UI Components",51,1,3,1,["AppShell()"]],["src/components/layout/Sidebar.tsx","UI Components",86,1,4,1,["Sidebar()","logout()"]],["src/components/layout/Topbar.tsx","UI Components",98,1,3,1,["Topbar()","pageTitle()"]],["src/components/theme.tsx","UI Components",36,2,0,1,["Theme","ThemeCtx","ThemeProvider()","themeScript","toggle()","useTheme()"]],["src/components/ui/BulkActions.tsx","UI Components",156,6,5,8,[".purgeOne()","BulkAction","ask()","run()","useBulkActions()"]],["src/components/ui/ConfirmDialog.tsx","UI Components",44,7,2,2,["ConfirmDialog()"]],["src/components/ui/DataTable.tsx","UI Components",257,11,0,2,[".cell()",".onChange()",".sortValue()","Column","DataTable()","HeaderCheckbox()","TableSelection","rowId()"]],["src/components/ui/DataToolbar.tsx","UI Components",187,8,4,20,[".onDone()","DataToolbar()","ImportConfig","Item()","Menu()","onFile()"]],["src/components/ui/Drawer.tsx","UI Components",104,6,0,2,["Drawer()","TabsAktifSampah()"]],["src/components/ui/Modal.tsx","UI Components",53,2,1,2,["Modal()"]],["src/components/ui/primitives.tsx","UI Components",227,26,1,2,["Badge()","Button()","Card()","Field()","IconAction()","Input()","LABEL_VALIDASI","PageHeader()"]],["src/components/ui/toast.tsx","UI Components",60,19,0,12,["Toast","ToastCtx","ToastProvider()","ToastType","remove()","useToast()"]],["src/db/index.ts","Database / Models",71,19,3,3,["build()","cfg","db","engine","g","load()","schema"]],["src/db/repo.ts","Database / Models",58,10,1,3,["AnyTable","insertReturning()","updateByIdReturning()","updateReturning()"]],["src/db/schema.mysql.ts","Database / Models",230,2,0,21,["appSettings","auditLogs","balita","desa","notifications","pendampingan","pengukuran","pk()"]],["src/db/schema.pg.ts","Database / Models",255,3,0,14,["AppSettings","AuditLog","Balita","Desa","JENIS_KELAMIN","Notification","Pendampingan","Pengukuran"]],["src/db/schema.ts","Database / Models",44,17,3,3,["active","appSettings","auditLogs","balita","desa","notifications","pendampingan","pengukuran"]],["src/db/seed-clean.ts","Database / Models",99,0,3,10,["desaId()","hash()","main()"]],["src/db/seed.ts","Database / Models",243,0,6,17,["balitaId()","desaId()","hash()","main()","posyanduId()","userId()","userNama()"]],["src/lib/api.ts","Core Libs",53,50,1,0,[".constructor()","ApiError","bad()","created()","forbidden()","handle()","notFound()","ok()"]],["src/lib/crypto.ts","Core Libs",44,4,0,7,["HMAC_KEY","KEY","blindIndex()","decryptPII()","encryptPII()"]],["src/lib/db-config.ts","Core Libs",154,4,0,9,["CONFIG_PATH","DbConnection","DbEngine","DeployTarget","PersistedConfig","getDbConfig()","getDbEngine()","getDeployTarget()"]],["src/lib/db-test.ts","Core Libs",69,1,1,9,["TestConnInput","TestConnResult","load()","testConnection()"]],["src/lib/env-writer.ts","Core Libs",40,1,0,9,["ENV_PATH","canWriteEnv()","upsertEnv()"]],["src/lib/exporter.ts","Core Libs",125,2,1,18,["ExportCol","ImportField","downloadBlob()","downloadTemplate()","exportCSV()","exportExcel()","exportPDF()","normHeader()"]],["src/lib/gizi.ts","Core Libs",82,4,0,17,["ANCHOR","HasilGizi","LABEL_GIZI","LABEL_RISIKO","hitungStatusGizi()","interp()"]],["src/lib/import-configs.ts","Core Libs",75,6,1,2,["IMPORT_FIELDS"]],["src/lib/mask.ts","Core Libs",37,4,0,11,["maskEmail()","maskNama()","maskNik()","maskPhone()"]],["src/lib/menu.ts","Core Libs",76,4,0,1,["MENU","MenuItem","ROLE_BADGE","ROLE_LABEL","Role","isRouteAllowed()"]],["src/lib/query.ts","Core Libs",68,20,1,0,["ListParams","combine()","paginate()","parseListParams()","searchCond()","softDeleteCond()"]],["src/lib/rateLimit.ts","Core Libs",30,1,0,1,["Bucket","buckets","rateLimit()","rateLimitReset()"]],["src/lib/session.ts","Core Libs",59,18,0,1,["SESSION_COOKIE","SessionUser","clearSessionCookie()","decryptSession()","encryptSession()","getSession()","secret","setSessionCookie()"]],["src/lib/useApi.ts","Core Libs",39,25,0,4,["apiFetch()","useList()"]],["src/lib/utils.ts","Core Libs",111,25,0,18,["cn()","formatDateISO()","formatTanggal()","hitungUmur()","inisial()","isoFromParts()","normalizeDateInput()","normalizeTimeInput()"]],["src/middleware.ts","Middleware",55,0,1,1,["PUBLIC","config","middleware()","readSession()","secret"]],["src/modules/audit/AuditList.tsx","Modules / Services",181,1,4,4,["AuditData","AuditList()","AuditRow","EXPORT_COLUMNS","ROLE_LABEL","ROLE_TONE","aksiIcon()","formatWaktu()"]],["src/modules/audit/service.ts","Modules / Services",73,1,3,13,["AuditFilter","audit/service.ts","countBy()","listAudit()","searchCond()"]],["src/modules/auth/service.ts","Modules / Services",63,34,3,0,["auth/service.ts","logAudit()","login()"]],["src/modules/balita/BalitaDetail.tsx","Modules / Services",378,1,4,11,["BalitaDetail()","Detail","EmptyState()","InfoItem()","Pendampingan","Pengukuran","StatusPill()","Tab"]],["src/modules/balita/BalitaForm.tsx","Modules / Services",284,1,4,6,["BalitaForm()","DesaOpt","EMPTY","FormState","PosyanduOpt","SectionTitle()","save()","set()"]],["src/modules/balita/BalitaList.tsx","Modules / Services",362,1,11,22,["BalitaList()","EXPORT_COLUMNS","JkBadge()","Row","doDelete()","doRestore()","openAdd()","openEdit()"]],["src/modules/balita/service.ts","Modules / Services",324,5,8,7,["BalitaInput","BalitaRow","assertDesaValid()","balita/service.ts","createBalita()","enrichRow()","getBalita()","getTrashed()"]],["src/modules/dashboard/AdminDashboard.tsx","Modules / Services",127,1,4,5,["AdminDashboard()","AdminData","PetaSebaran","donutPct()"]],["src/modules/dashboard/KaderDashboard.tsx","Modules / Services",119,1,3,5,["KaderDashboard()","KaderData","STATUS_TEXT","quickActions"]],["src/modules/dashboard/PpkbdDashboard.tsx","Modules / Services",127,2,3,5,["PpkbdDashboard()","PpkbdData","PpkbdStatsBody()"]],["src/modules/dashboard/service.ts","Modules / Services",314,1,5,15,["BULAN","DashboardStats","HARI","PendRow","adminStats()","countRows()","daily()","dashboard/service.ts"]],["src/modules/desa/DesaList.tsx","Modules / Services",398,1,9,8,["DesaAgg","DesaList()","DesaRow","EXPORT_COLUMNS","doDelete()","doRestore()","emptyForm","openAdd()"]],["src/modules/desa/service.ts","Modules / Services",161,7,5,10,["DesaInput","createDesa()","desa/service.ts","getDesa()","importDesa()","inDesaPend()","inDesaPeng()","listDesaAgregat()"]],["src/modules/pendampingan/PendampinganDataPPKBD.tsx","Modules / Services",112,1,6,20,["EXPORT_COLUMNS","PendampinganDataPPKBD()"]],["src/modules/pendampingan/PendampinganForm.tsx","Modules / Services",380,1,4,6,["BalitaOpt","PendampinganDetail","PendampinganForm()","detectGPS()","save()","set()"]],["src/modules/pendampingan/PendampinganList.tsx","Modules / Services",324,2,11,8,["EXPORT_COLUMNS","PendampinganList()","PendampinganRow","doDelete()","doRestore()","openAdd()","openEdit()","reloadAll()"]],["src/modules/pendampingan/service.ts","Modules / Services",291,5,7,13,["ListPendampinganOpts","PendampinganInput","createPendampingan()","getPendampingan()","getTrashedPendampingan()","hariKeDari()","importPendampingan()","listPendampingan()"]],["src/modules/pengukuran/PengukuranForm.tsx","Modules / Services",264,1,5,6,["BalitaOpt","GIZI_TONE","PengukuranDetail","PengukuranForm()","hitung()","save()","set()"]],["src/modules/pengukuran/PengukuranList.tsx","Modules / Services",292,1,12,8,["EXPORT_COLUMNS","GIZI_TONE","PengukuranList()","PengukuranRow","doDelete()","doRestore()","openAdd()","openEdit()"]],["src/modules/pengukuran/service.ts","Modules / Services",220,5,8,13,["ListPengukuranOpts","PengukuranInput","createPengukuran()","getPengukuran()","getTrashedPengukuran()","importPengukuran()","listPengukuran()","numOrNull()"]],["src/modules/posyandu/PosyanduList.tsx","Modules / Services",216,1,10,8,["DesaOpt","PosyanduList()","Row","doDelete()","doRestore()","openAdd()","openEdit()","reload()"]],["src/modules/posyandu/service.ts","Modules / Services",92,5,5,10,["PosyanduInput","assertDesaValid()","createPosyandu()","getPosyandu()","getTrashedPosyandu()","importPosyandu()","listPosyandu()","posyandu/service.ts"]],["src/modules/profil/ProfilPage.tsx","Modules / Services",162,1,4,12,["Profil","ProfilPage()","ROLE_LABEL","ROLE_TONE","simpan()"]],["src/modules/rekap/Laporan.tsx","Modules / Services",189,1,4,19,["AnyRow","DesaOpt","Laporan()","Tab","downloadCSV()","validasiTone"]],["src/modules/rekap/RekapList.tsx","Modules / Services",188,1,4,4,["BULAN","DesaOpt","RekapList()","downloadFile()","toCSV()"]],["src/modules/rekap/service.ts","Modules / Services",73,2,1,15,["RekapFilter","RekapRow","RekapTotals","getRekap()","rekap/service.ts"]],["src/modules/riwayat/RiwayatList.tsx","Modules / Services",150,1,2,2,["Pend","Peng","RiwayatList()","validasiTone()"]],["src/modules/settings/SettingsForm.tsx","Modules / Services",226,1,4,6,["CardTitle()","Settings","SettingsForm()","Toggle()","save()","set()"]],["src/modules/settings/service.ts","Modules / Services",36,1,4,3,["SettingsPatch","getSettings()","settings/service.ts","updateSettings()"]],["src/modules/shared/bulk.ts","Modules / Services",212,3,4,3,[".scope()","BULK_ACTIONS","BULK_ENTITIES","BulkAction","BulkEntity","BulkResult","CFG","EntityCfg"]],["src/modules/shared/import.ts","Modules / Services",191,6,4,7,[".desaId()",".hasNik()",".idByNik()",".posyanduId()","ImportResult","createBalitaLookup()","createLookups()","findBalitaIdByNik()"]],["src/modules/statistik/StatistikDesa.tsx","Modules / Services",43,1,4,4,["StatistikDesa()"]],["src/modules/superadmin/DeploymentSettings.tsx","Modules / Services",242,1,3,12,["Deploy","DeploymentSettings()","ENGINES","Engine","ModeCard()","buildConn()","doSave()","doTest()"]],["src/modules/sync/sheets.ts","Modules / Services",160,1,5,11,["Cell","LABEL_VALIDASI","SheetTab","buildSheetsSnapshot()","hp()","nik()","sortBy()","tab()"]],["src/modules/users/UserManager.tsx","Modules / Services",369,3,11,16,["DesaOpt","ROLE_LABEL","ROLE_TONE","Row","UserManager()","doDelete()","doReset()","doRestore()"]],["src/modules/users/service.ts","Modules / Services",173,8,5,0,["UserInput","createUser()","getUser()","importUsers()","listUsers()","resetPassword()","restoreUser()","softDeleteUser()"]],["src/modules/validasi/ValidasiList.tsx","Modules / Services",149,1,3,4,["Item","Resp","TABS","TIPE_ICON","ValidasiList()","act()"]],["src/modules/validasi/service.ts","Modules / Services",149,2,4,3,["TABLES","ValidasiItem","ValidasiTipe","listValidasi()","setValidasi()","validasi/service.ts"]]],"edges":[[30,101,23],[151,92,23],[128,92,21],[137,92,21],[122,92,18],[132,92,18],[135,92,18],[38,101,17],[44,101,17],[49,101,17],[54,101,17],[67,101,17],[123,147,16],[133,147,16],[98,97,16],[59,101,15],[141,92,15],[89,106,14],[33,101,13],[40,101,13],[46,101,13],[51,101,13],[56,101,13],[70,101,13],[117,92,13],[139,92,13],[61,101,12],[63,101,12],[63,103,11],[121,92,11],[123,102,11],[131,92,11],[134,92,11],[140,92,11],[144,92,11],[149,92,11],[92,115,10],[125,80,10],[126,92,10],[126,80,10],[136,147,10],[151,114,10],[29,101,9],[30,123,9],[31,101,9],[35,101,9],[35,146,9],[39,101,9],[40,129,9],[42,101,9],[45,101,9],[50,101,9],[55,101,9],[58,101,9],[62,101,9],[66,101,9],[69,101,9],[72,101,9],[152,111,9],[153,92,9],[100,98,9],[120,92,8],[124,80,8],[125,92,8],[128,114,8],[129,111,8],[130,92,8],[137,114,8],[138,111,8],[138,147,8],[143,92,8],[152,147,8],[146,98,8],[25,101,7],[26,101,7],[28,101,7],[32,101,7],[34,101,7],[36,101,7],[37,101,7],[38,129,7],[41,101,7],[43,101,7],[44,133,7],[47,101,7],[48,101,7],[49,136,7],[52,101,7],[53,101,7],[54,138,7],[57,101,7],[60,101,7],[65,101,7],[67,152,7],[68,101,7],[71,101,7],[73,101,7],[122,114,7],[123,111,7],[124,92,7],[132,114,7],[133,111,7],[135,114,7],[136,115,7],[136,111,7],[134,107,7],[123,98,7],[150,98,7],[63,105,6],[129,147,6],[131,114,6],[134,114,6],[134,115,6],[153,114,6],[129,98,6],[26,112,5],[26,119,5],[27,101,5],[33,123,5],[46,133,5],[51,136,5],[56,138,5],[61,145,5],[70,152,5],[100,102,5],[106,115,5],[120,114,5],[120,109,5],[122,109,5],[123,95,5],[129,95,5],[133,95,5],[136,95,5],[136,107,5],[138,95,5],[140,114,5],[141,114,5],[144,115,5],[145,95,5],[147,115,5],[148,92,5],[149,114,5],[150,109,5],[151,109,5],[152,95,5],[122,90,5],[128,90,5],[132,90,5],[135,90,5],[151,90,5],[99,98,5],[127,98,5],[152,98,5],[154,98,5],[29,146,4],[30,119,4],[38,119,4],[44,119,4],[49,119,4],[54,119,4],[66,146,4],[67,119,4],[72,154,4],[101,113,4],[116,110,4],[121,114,4],[128,88,4],[139,114,4],[144,114,4],[147,102,4],[150,102,4],[75,85,4],[86,114,4],[89,114,4],[117,88,4],[122,88,4],[130,88,4],[132,88,4],[135,88,4],[137,88,4],[140,88,4],[141,88,4],[148,126,4],[151,88,4],[83,110,4],[84,110,4],[119,98,4],[133,98,4],[136,98,4],[147,98,4],[4,113,3],[5,113,3],[6,113,3],[10,113,3],[13,113,3],[16,113,3],[17,113,3],[25,111,3],[25,118,3],[26,113,3],[27,113,3],[28,113,3],[29,119,3],[31,123,3],[31,119,3],[32,123,3],[33,111,3],[33,119,3],[34,111,3],[34,123,3],[35,119,3],[36,127,3],[37,129,3],[37,119,3],[39,129,3],[39,119,3],[40,111,3],[40,119,3],[41,111,3],[41,129,3],[42,152,3],[42,119,3],[43,133,3],[43,119,3],[45,133,3],[45,119,3],[46,111,3],[46,119,3],[47,111,3],[47,133,3],[48,136,3],[48,119,3],[50,136,3],[50,119,3],[51,111,3],[51,119,3],[52,111,3],[52,136,3],[53,138,3],[53,119,3],[55,138,3],[55,119,3],[56,111,3],[56,119,3],[57,111,3],[57,138,3],[58,152,3],[58,119,3],[59,119,3],[60,142,3],[61,119,3],[62,104,3],[63,119,3],[64,101,3],[64,150,3],[65,152,3],[65,119,3],[66,119,3],[68,152,3],[68,119,3],[69,152,3],[69,119,3],[70,111,3],[70,119,3],[71,111,3],[71,152,3],[72,119,3],[73,154,3],[76,93,3],[79,115,3],[82,83,3],[83,93,3],[83,115,3],[84,85,3],[84,115,3],[86,92,3],[86,93,3],[87,92,3],[89,93,3],[91,115,3],[99,95,3],[100,95,3],[100,115,3],[100,107,3],[117,114,3],[118,111,3],[120,115,3],[121,115,3],[121,93,3],[122,86,3],[122,93,3],[123,115,3],[124,114,3],[125,114,3],[126,114,3],[127,115,3],[127,129,3],[128,86,3],[128,93,3],[130,114,3],[130,115,3],[131,93,3],[131,115,3],[132,86,3],[132,115,3],[132,93,3],[133,115,3],[134,93,3],[135,86,3],[135,115,3],[135,93,3],[137,93,3],[137,86,3],[139,93,3],[139,115,3],[140,115,3],[142,129,3],[143,114,3],[144,93,3],[148,114,3],[148,93,3],[149,93,3],[150,115,3],[151,115,3],[151,93,3],[151,86,3],[153,93,3],[154,95,3],[0,117,3],[2,120,3],[4,122,3],[5,126,3],[5,125,3],[5,124,3],[6,149,3],[7,128,3],[8,151,3],[9,140,3],[10,82,3],[11,130,3],[13,132,3],[14,144,3],[16,135,3],[17,137,3],[18,151,3],[19,139,3],[20,141,3],[21,143,3],[22,148,3],[23,151,3],[24,153,3],[75,93,3],[80,92,3],[82,84,3],[83,79,3],[86,87,3],[87,91,3],[117,89,3],[122,89,3],[122,121,3],[122,87,3],[128,89,3],[128,87,3],[130,89,3],[132,89,3],[132,131,3],[132,87,3],[135,89,3],[135,134,3],[135,87,3],[137,89,3],[137,90,3],[137,91,3],[137,87,3],[146,101,3],[151,89,3],[151,87,3],[124,81,3],[59,98,3],[94,103,3],[95,94,3],[100,94,3],[99,94,3],[138,98,3],[141,142,3],[59,94,2],[82,110,2],[86,88,2],[89,115,2],[98,103,2],[104,103,2],[108,106,2],[111,94,2],[118,94,2],[118,98,2],[119,94,2],[119,113,2],[122,108,2],[123,113,2],[123,94,2],[127,94,2],[127,113,2],[128,108,2],[129,94,2],[130,132,2],[132,108,2],[133,113,2],[133,94,2],[135,107,2],[135,108,2],[136,94,2],[136,113,2],[137,108,2],[138,94,2],[145,94,2],[145,98,2],[146,94,2],[146,113,2],[147,94,2],[150,94,2],[152,94,2],[151,108,2],[154,94,2],[154,113,2],[145,97,1],[94,97,1],[94,96,1],[98,96,1]],"communities":[{"id":0,"name":"handle","count":180},{"id":1,"name":"session.ts","count":69},{"id":2,"name":"primitives.tsx","count":57},{"id":3,"name":"index.ts","count":50},{"id":4,"name":"Card","count":42},{"id":5,"name":"PpkbdDashboard.tsx","count":34},{"id":6,"name":"PengukuranForm.tsx","count":34},{"id":7,"name":"balita/service.ts","count":34},{"id":8,"name":"apiFetch","count":33},{"id":9,"name":"deployment/route.ts","count":30},{"id":10,"name":"desa/service.ts","count":30},{"id":11,"name":"BalitaDetail.tsx","count":28},{"id":12,"name":"useToast","count":28},{"id":13,"name":"pengukuran/service.ts","count":28},{"id":14,"name":"schema.ts","count":26},{"id":15,"name":"dashboard/service.ts","count":25},{"id":16,"name":"UserManager.tsx","count":21},{"id":17,"name":"main","count":17},{"id":18,"name":"exporter.ts","count":17},{"id":19,"name":"DataTable","count":15},{"id":20,"name":"DataToolbar.tsx","count":14},{"id":21,"name":"schema.mysql.ts","count":11},{"id":22,"name":"BalitaList","count":9},{"id":23,"name":"not-found.tsx","count":2},{"id":24,"name":"app/page.tsx","count":2}]};
+const GODS = [{"label":"handle()","file":"src/lib/api.ts","edges":120},{"label":"requireAuth()","file":"src/lib/api.ts","edges":114},{"label":"ok()","file":"src/lib/api.ts","edges":112},{"label":"logAudit()","file":"src/modules/auth/service.ts","edges":75},{"label":"apiFetch()","file":"src/lib/useApi.ts","edges":64},{"label":"api.ts","file":"src/lib/api.ts","edges":63},{"label":"bad()","file":"src/lib/api.ts","edges":59},{"label":"balita/service.ts","file":"src/modules/balita/service.ts","edges":54},{"label":"auth/service.ts","file":"src/modules/auth/service.ts","edges":46},{"label":"schema.ts","file":"src/db/schema.ts","edges":46},{"label":"UserManager.tsx","file":"src/modules/users/UserManager.tsx","edges":46},{"label":"pengukuran/service.ts","file":"src/modules/pengukuran/service.ts","edges":45}];
+const CROSS = [{"from":"API / Routes","to":"Core Libs","edges":556},{"from":"Modules / Services","to":"UI Components","edges":493},{"from":"Modules / Services","to":"Core Libs","edges":311},{"from":"API / Routes","to":"Modules / Services","edges":292},{"from":"Modules / Services","to":"Database / Models","edges":133},{"from":"Pages / Views","to":"Modules / Services","edges":66},{"from":"UI Components","to":"Core Libs","edges":56},{"from":"Pages / Views","to":"Core Libs","edges":21},{"from":"Database / Models","to":"Core Libs","edges":16},{"from":"Pages / Views","to":"UI Components","edges":13},{"from":"API / Routes","to":"Database / Models","edges":5},{"from":"Middleware","to":"Core Libs","edges":4}];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+const LAYER_ORDER = ["Middleware","Pages / Views","API / Routes","Modules / Services","UI Components","Core Libs","Database / Models","Scripts / CLI","App / Root","Tests"];
+const COLOR_VARS = ["--c4","--c3","--c1","--c2","--c5","--c6","--c7","--c8","--c3","--c8"];
+const activeLayers = [...new Set(DATA.files.map(f => f[1]))].sort((a,b) => {
+  const ia = LAYER_ORDER.indexOf(a), ib = LAYER_ORDER.indexOf(b);
+  return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+});
+const layerColorVar = Object.fromEntries(activeLayers.map((l, i) => [l, COLOR_VARS[i % COLOR_VARS.length]]));
+
+$("kpiGrid").innerHTML = [
+  ["Source Files", STATS.files, `~${STATS.avg_loc} LoC/file`],
+  ["Total LoC", STATS.total_loc.toLocaleString("id-ID"), `Max ${STATS.max_loc} LoC/file`],
+  ["Graphify AST Nodes", STATS.ast_nodes.toLocaleString("id-ID"), `${STATS.ast_edges.toLocaleString("id-ID")} AST edges`],
+  ["File Dependencies", DATA.edges.length.toLocaleString("id-ID"), `${activeLayers.length} layers`],
+  ["Komunitas Kode", STATS.communities, `Cycles: ${STATS.cycles}`],
+].map(([l, v, s]) => `<div class="kpi"><div class="kpi-lbl">${l}</div><div class="kpi-val">${v}</div><div class="kpi-sub">${s}</div></div>`).join("");
+
+let curTab = "graph";
+function setTab(t) {
+  curTab = t;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("show", p.id === "tab-" + t));
+  if (t === "graph") setTimeout(() => { resize(); draw(); }, 20);
+}
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+$("themeBtn").addEventListener("click", () => {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  draw();
+});
+
+const nodes = DATA.files.map((f, i) => ({
+  id: i, path: f[0], short: f[0].split("/").slice(-2).join("/"),
+  layer: f[1], loc: f[2], inDeg: f[3], outDeg: f[4], deg: f[3] + f[4],
+  comm: f[5], syms: f[6], x: 0, y: 0, lx: 0, ly: 0, fx: 0, fy: 0, vx: 0, vy: 0
+}));
+const adjOut = Array.from({ length: nodes.length }, () => []);
+const adjIn = Array.from({ length: nodes.length }, () => []);
+DATA.edges.forEach(([s, t, w]) => { adjOut[s].push({ to: t, w }); adjIn[t].push({ from: s, w }); });
+
+const st = {
+  mode: "layered", layer: "all", comm: null, q: "", sel: null, hov: null,
+  scale: 1, ox: 0, oy: 0, dragCanvas: false, dragNode: null, dx: 0, dy: 0, moved: false
+};
+
+function initLayout() {
+  const byL = {};
+  activeLayers.forEach(l => byL[l] = []);
+  nodes.forEach(n => byL[n.layer].push(n));
+  const span = Math.max(900, activeLayers.length * 180);
+  const stepX = activeLayers.length > 1 ? span / (activeLayers.length - 1) : 0;
+  activeLayers.forEach((l, li) => {
+    const list = byL[l].sort((a, b) => b.deg - a.deg);
+    const cols = list.length > 26 ? 2 : 1;
+    const per = Math.ceil(list.length / cols);
+    const cx = 80 + li * stepX;
+    list.forEach((n, idx) => {
+      const c = Math.floor(idx / per), r = idx % per;
+      const xj = cols === 2 ? (c === 0 ? -32 : 32) : 0;
+      const sy = Math.max(15, Math.min(34, 460 / Math.max(1, per)));
+      const y0 = 52 + (460 - (per - 1) * sy) / 2;
+      n.lx = cx + xj;
+      n.ly = y0 + r * sy;
+    });
+  });
+
+  const cx = 560, cy = 270;
+  nodes.forEach((n, i) => {
+    const li = activeLayers.indexOf(n.layer);
+    const ring = n.deg > 10 ? 80 : 130 + li * 28;
+    const ang = i * 2.39996 + li * 0.6;
+    n.fx = cx + Math.cos(ang) * ring * 1.3;
+    n.fy = cy + Math.sin(ang) * ring * 0.85;
+  });
+  const iters = nodes.length > 250 ? 35 : 75;
+  for (let it = 0; it < iters; it++) {
+    const cool = 1 - it / (iters + 5);
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      a.vx = (a.vx + (cx - a.fx) * 0.015) * 0.82;
+      a.vy = (a.vy + (cy - a.fy) * 0.018) * 0.82;
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const rx = a.fx - b.fx, ry = a.fy - b.fy, d2 = rx*rx + ry*ry + 25;
+        if (d2 < 16000) {
+          const rep = 380 / d2;
+          a.vx += rx * rep * 0.035; a.vy += ry * rep * 0.035;
+          b.vx -= rx * rep * 0.035; b.vy -= ry * rep * 0.035;
+        }
+      }
+    }
+    for (let k = 0; k < DATA.edges.length; k++) {
+      const [s, t, w] = DATA.edges[k], a = nodes[s], b = nodes[t];
+      const rx = b.fx - a.fx, ry = b.fy - a.fy, d = Math.hypot(rx, ry) || 1;
+      const f = ((d - 64) / d) * 0.018 * Math.min(3, Math.sqrt(w));
+      a.vx += rx * f; a.vy += ry * f; b.vx -= rx * f; b.vy -= ry * f;
+    }
+    nodes.forEach(a => {
+      a.fx += Math.max(-18, Math.min(18, a.vx * cool));
+      a.fy += Math.max(-18, Math.min(18, a.vy * cool));
+    });
+  }
+  applyCoords();
+}
+
+function applyCoords() {
+  nodes.forEach(n => { n.x = st.mode === "layered" ? n.lx : n.fx; n.y = st.mode === "layered" ? n.ly : n.fy; });
+}
+
+const cv = $("cv"), ctx = cv.getContext("2d");
+function cssVar(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function fit() {
+  const w = cv.clientWidth || 760, h = cv.clientHeight || 540;
+  if (!nodes.length) return;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  nodes.forEach(n => { if (n.x<x0) x0=n.x; if (n.x>x1) x1=n.x; if (n.y<y0) y0=n.y; if (n.y>y1) y1=n.y; });
+  const pad = 70, gw = Math.max(120, x1 - x0 + pad*2), gh = Math.max(120, y1 - y0 + pad*2);
+  st.scale = Math.min(w / gw, h / gh, 1.35);
+  st.ox = (w - gw * st.scale) / 2 - (x0 - pad) * st.scale;
+  st.oy = (h - gh * st.scale) / 2 - (y0 - pad) * st.scale;
+}
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(280, cv.parentElement.clientWidth), h = 540;
+  cv.width = w * dpr; cv.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (st.scale === 1 && st.ox === 0 && st.oy === 0) fit();
+}
+function radius(n) { return Math.max(5.5, Math.min(18, 5 + Math.sqrt(n.deg) * 2.1)); }
+function matchNode(n) {
+  if (st.layer !== "all" && n.layer !== st.layer) return false;
+  if (st.comm !== null && n.comm !== st.comm) return false;
+  const q = st.q.trim().toLowerCase();
+  if (q && !(n.path + " " + n.layer + " " + n.syms.join(" ")).toLowerCase().includes(q)) return false;
+  return true;
+}
+
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  const fg = cssVar("--fg"), muted = cssVar("--muted"), border = cssVar("--border"), primary = cssVar("--primary");
+  const lCol = Object.fromEntries(activeLayers.map(l => [l, cssVar(layerColorVar[l])]));
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(st.ox, st.oy);
+  ctx.scale(st.scale, st.scale);
+
+  if (st.mode === "layered" && activeLayers.length) {
+    const span = Math.max(900, activeLayers.length * 180);
+    const stepX = activeLayers.length > 1 ? span / (activeLayers.length - 1) : 0;
+    activeLayers.forEach((l, li) => {
+      const x = 80 + li * stepX;
+      ctx.save(); ctx.strokeStyle = border; ctx.globalAlpha = 0.45; ctx.setLineDash([4,4]);
+      ctx.beginPath(); ctx.moveTo(x, 28); ctx.lineTo(x, 520); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = lCol[l]; ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(l, x, 18);
+    });
+  }
+
+  const sel = st.sel, neigh = new Set();
+  if (sel !== null) {
+    neigh.add(sel);
+    adjOut[sel].forEach(e => neigh.add(e.to));
+    adjIn[sel].forEach(e => neigh.add(e.from));
+  }
+  const vis = nodes.map(matchNode);
+  const visCount = vis.filter(Boolean).length;
+
+  DATA.edges.forEach(([s, t, wt]) => {
+    const a = nodes[s], b = nodes[t];
+    const isSel = sel !== null && (s === sel || t === sel);
+    if (sel !== null) {
+      ctx.strokeStyle = isSel ? (s === sel ? primary : lCol[a.layer]) : border;
+      ctx.globalAlpha = isSel ? 0.85 : 0.07;
+      ctx.lineWidth = isSel ? Math.min(3, 1 + Math.sqrt(wt)*0.5) : 0.6;
+    } else {
+      const ok = vis[s] && vis[t];
+      ctx.strokeStyle = ok ? muted : border;
+      ctx.globalAlpha = ok ? 0.2 : 0.05;
+      ctx.lineWidth = ok ? Math.min(2, 0.5 + wt*0.08) : 0.5;
+    }
+    ctx.beginPath(); ctx.moveTo(a.x, a.y);
+    if (st.mode === "layered") { const mx = (a.x + b.x)/2; ctx.bezierCurveTo(mx, a.y, mx, b.y, b.x, b.y); }
+    else ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  });
+
+  nodes.forEach((n, i) => {
+    const r = radius(n), on = sel !== null ? neigh.has(i) : vis[i];
+    ctx.globalAlpha = on ? 1 : 0.15;
+    ctx.fillStyle = lCol[n.layer] || primary;
+    ctx.beginPath(); ctx.arc(n.x, n.y, sel === i ? r + 3 : r, 0, Math.PI * 2); ctx.fill();
+    if (sel === i || st.hov === i) { ctx.lineWidth = 2.4; ctx.strokeStyle = fg; ctx.stroke(); }
+    const lbl = sel === i || st.hov === i || (sel !== null && neigh.has(i)) || (on && (n.deg >= 12 || visCount <= 28));
+    if (lbl) {
+      ctx.globalAlpha = on ? 0.95 : 0.2;
+      ctx.fillStyle = fg;
+      ctx.font = (sel === i || n.deg >= 16) ? "600 12px system-ui, sans-serif" : "400 12px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(n.short, n.x + r + 5, n.y + 4);
+    }
+  });
+  ctx.restore();
+  $("hudCount").textContent = `${visCount}/${nodes.length} files · ${DATA.edges.length} edges`;
+}
+
+function toWorld(sx, sy) { return { x: (sx - st.ox) / st.scale, y: (sy - st.oy) / st.scale }; }
+function hit(wx, wy) {
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i], r = radius(n) + 5;
+    if ((wx-n.x)**2 + (wy-n.y)**2 <= r*r) return i;
+  }
+  return null;
+}
+function center(idx) {
+  const n = nodes[idx], w = cv.clientWidth || 760, h = cv.clientHeight || 540;
+  st.scale = Math.max(st.scale, 1.15);
+  st.ox = w/2 - n.x * st.scale; st.oy = h/2 - n.y * st.scale;
+  draw();
+}
+function select(idx) {
+  st.sel = idx;
+  $("clearSel").style.display = idx === null ? "none" : "inline-block";
+  renderInspector(); draw();
+}
+
+function renderInspector() {
+  if (st.sel === null) {
+    const top = [...nodes].sort((a,b) => b.deg - a.deg).slice(0, 8);
+    $("inspBody").innerHTML = `<p style="color:var(--muted);margin-bottom:10px;">Klik node di kanvas untuk melihat blast radius, pemanggil, dependensi, dan simbol AST.</p>
+      <div style="font-weight:600;margin-bottom:6px;">File Paling Sentral:</div>
+      ${top.map(n => `<button type="button" class="nav-item pick" data-id="${n.id}"><span class="mono" style="overflow:hidden;text-overflow:ellipsis;">${esc(n.path)}</span><span style="color:var(--muted);">${n.deg}×</span></button>`).join("")}`;
+    document.querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => { select(+b.dataset.id); center(+b.dataset.id); }));
+    return;
+  }
+  const n = nodes[st.sel];
+  const callers = [...adjIn[st.sel]].sort((a,b) => b.w - a.w);
+  const deps = [...adjOut[st.sel]].sort((a,b) => b.w - a.w);
+  $("inspBody").innerHTML = `
+    <span class="badge">${esc(n.layer)}</span>
+    <div class="mono" style="font-weight:700;font-size:13px;word-break:break-all;margin:6px 0 8px;">${esc(n.path)}</div>
+    <div class="stat-mini" style="margin-bottom:10px;">
+      <div>LoC<b>${n.loc}</b></div>
+      <div>Pemanggil<b style="color:var(--warn);">${callers.length}</b></div>
+      <div>Imports<b style="color:var(--primary);">${deps.length}</b></div>
+    </div>
+    <div style="font-weight:600;margin-bottom:4px;">Simbol AST (${n.syms.length}):</div>
+    <div style="margin-bottom:10px;">${n.syms.map(s => `<span class="chip">${esc(s)}</span>`).join("") || '<span style="color:var(--muted);">—</span>'}</div>
+    <div style="font-weight:600;margin-bottom:4px;">Blast Radius / Pemanggil (${callers.length}):</div>
+    <div style="max-height:130px;overflow-y:auto;margin-bottom:10px;">
+      ${callers.slice(0,25).map(c => `<button type="button" class="nav-item nav" data-id="${c.from}"><span class="mono" style="overflow:hidden;text-overflow:ellipsis;">${esc(nodes[c.from].path)}</span><span>${c.w}×</span></button>`).join("") || '<div style="color:var(--muted);">Entry point</div>'}
+    </div>
+    <div style="font-weight:600;margin-bottom:4px;">Bergantung Pada (${deps.length}):</div>
+    <div style="max-height:130px;overflow-y:auto;">
+      ${deps.slice(0,25).map(d => `<button type="button" class="nav-item nav" data-id="${d.to}"><span class="mono" style="overflow:hidden;text-overflow:ellipsis;">${esc(nodes[d.to].path)}</span><span>${d.w}×</span></button>`).join("") || '<div style="color:var(--muted);">Leaf module</div>'}
+    </div>`;
+  document.querySelectorAll(".nav").forEach(b => b.addEventListener("click", () => { select(+b.dataset.id); center(+b.dataset.id); }));
+}
+
+function renderPills() {
+  const counts = {};
+  nodes.forEach(n => counts[n.layer] = (counts[n.layer] || 0) + 1);
+  let h = `<button type="button" class="pill ${st.layer==='all'&&st.comm===null?'active':''}" data-layer="all">Semua (${nodes.length})</button>`;
+  activeLayers.forEach(l => {
+    h += `<button type="button" class="pill ${st.layer===l?'active':''}" data-layer="${esc(l)}"><span class="dot" style="background:var(${layerColorVar[l]})"></span>${esc(l)} (${counts[l]||0})</button>`;
+  });
+  if (st.comm !== null) h += `<button type="button" id="clrComm" class="pill active">Komunitas #${st.comm} ✕</button>`;
+  $("layerPills").innerHTML = h;
+  document.querySelectorAll(".pill[data-layer]").forEach(b => b.addEventListener("click", () => { st.layer = b.dataset.layer; st.comm = null; renderPills(); draw(); }));
+  const cc = $("clrComm"); if (cc) cc.addEventListener("click", () => { st.comm = null; renderPills(); draw(); });
+}
+
+function renderSecondary() {
+  const maxG = Math.max(1, ...GODS.map(g => g.edges));
+  $("godList").innerHTML = GODS.map((g, i) => `
+    <div class="bar-row">
+      <div class="bar-top"><span class="mono"><b>${i+1}. ${esc(g.label)}</b> <span style="color:var(--muted);">${esc(g.file)}</span></span><span class="mono" style="color:var(--primary);font-weight:700;">${g.edges} edges</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(g.edges/maxG*100)}%;background:var(${COLOR_VARS[i%COLOR_VARS.length]});"></div></div>
+    </div>`).join("") || '<div style="color:var(--muted);">Belum ada node AST terhubung.</div>';
+
+  const maxC = Math.max(1, ...CROSS.map(c => c.edges));
+  $("crossList").innerHTML = CROSS.map((c, i) => `
+    <div class="bar-row">
+      <div class="bar-top"><span><b>${esc(c.from)}</b> → ${esc(c.to)}</span><span class="mono" style="color:var(--muted);">${c.edges} edges</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c.edges/maxC*100)}%;background:var(${COLOR_VARS[i%COLOR_VARS.length]});"></div></div>
+    </div>`).join("") || '<div style="color:var(--muted);">Semua relasi berada dalam satu layer.</div>';
+
+  $("commGrid").innerHTML = DATA.communities.map(c => `
+    <button type="button" class="comm-card" data-cid="${c.id}">
+      <div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;">
+        <span class="mono" style="overflow:hidden;text-overflow:ellipsis;">#${c.id} ${esc(c.name)}</span>
+        <span class="badge">${c.count}</span>
+      </div>
+    </button>`).join("");
+  document.querySelectorAll(".comm-card").forEach(b => b.addEventListener("click", () => {
+    st.comm = +b.dataset.cid; st.layer = "all"; st.sel = null;
+    setTab("graph"); renderPills(); draw();
+  }));
+}
+
+cv.addEventListener("pointerdown", e => {
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const w = toWorld(sx, sy), h = hit(w.x, w.y);
+  st.dx = sx; st.dy = sy; st.moved = false;
+  if (h !== null) st.dragNode = h; else st.dragCanvas = true;
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (st.dragNode !== null) { const w = toWorld(sx, sy); nodes[st.dragNode].x = w.x; nodes[st.dragNode].y = w.y; st.moved = true; draw(); }
+  else if (st.dragCanvas) { st.ox += sx - st.dx; st.oy += sy - st.dy; st.dx = sx; st.dy = sy; st.moved = true; draw(); }
+  else { const h = hit(toWorld(sx, sy).x, toWorld(sx, sy).y); if (h !== st.hov) { st.hov = h; cv.style.cursor = h !== null ? "pointer" : "grab"; draw(); } }
+});
+cv.addEventListener("pointerup", e => {
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (!st.moved) select(hit(toWorld(sx, sy).x, toWorld(sx, sy).y));
+  st.dragNode = null; st.dragCanvas = false;
+});
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const nxt = Math.max(0.3, Math.min(3.5, st.scale * (e.deltaY < 0 ? 1.12 : 0.89)));
+  st.ox = sx - ((sx - st.ox) / st.scale) * nxt;
+  st.oy = sy - ((sy - st.oy) / st.scale) * nxt;
+  st.scale = nxt; draw();
+}, { passive: false });
+
+$("modeLayered").addEventListener("click", () => { st.mode="layered"; $("modeLayered").classList.add("active"); $("modeForce").classList.remove("active"); applyCoords(); fit(); draw(); });
+$("modeForce").addEventListener("click", () => { st.mode="force"; $("modeForce").classList.add("active"); $("modeLayered").classList.remove("active"); applyCoords(); fit(); draw(); });
+$("searchBox").addEventListener("input", e => { st.q = e.target.value; draw(); });
+$("zoomIn").addEventListener("click", () => { st.scale = Math.min(3.5, st.scale * 1.25); draw(); });
+$("zoomOut").addEventListener("click", () => { st.scale = Math.max(0.3, st.scale * 0.8); draw(); });
+$("zoomReset").addEventListener("click", () => { fit(); draw(); });
+$("clearSel").addEventListener("click", () => select(null));
+window.addEventListener("resize", () => { if (curTab === "graph") { resize(); draw(); } });
+
+initLayout(); renderPills(); renderInspector(); renderSecondary(); resize(); draw();
+</script>
+</body>
+</html>
