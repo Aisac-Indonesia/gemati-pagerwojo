@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, Plug } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { MENU, ROLE_LABEL, type Role } from "@/lib/menu";
 import { useToast } from "@/components/ui/toast";
@@ -73,6 +73,14 @@ export function Sidebar({
           );
         })}
       </nav>
+
+      <a
+        href="/mcp/connections"
+        className="mx-3 flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-sidebar-text dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkcard transition-colors"
+      >
+        <Plug className="w-[18px] h-[18px] shrink-0" />
+        Sambungkan AI
+      </a>
 
       <button
         onClick={logout}

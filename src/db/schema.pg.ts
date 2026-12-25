@@ -17,6 +17,8 @@ import {
   doublePrecision,
   timestamp,
   index,
+  bigint,
+  smallint,
 } from "drizzle-orm/pg-core";
 
 // ---------- Enums (as text + check di app layer) ----------
@@ -241,6 +243,78 @@ export const notifications = pgTable(
   (t) => ({
     idxUser: index("idx_notif_user_id").on(t.user_id),
   })
+);
+
+// ---------- MCP: AI apps people connect to this site (lib/mcp). Read and written with
+// plain SQL by the kit; the tables stand here so that drizzle-kit knows them.
+// Every time is in epoch milliseconds; secrets are only kept as SHA-256.
+const ms = (name: string) => bigint(name, { mode: "number" });
+
+export const mcpClients = pgTable("mcp_clients", {
+  clientId: varchar("client_id", { length: 100 }).primaryKey(),
+  name: varchar("name", { length: 120 }).notNull(),
+  redirectUris: text("redirect_uris").notNull(),
+  createdAt: ms("created_at").notNull(),
+  lastUsedAt: ms("last_used_at"),
+});
+
+export const mcpCodes = pgTable("mcp_codes", {
+  hash: varchar("hash", { length: 64 }).primaryKey(),
+  kind: varchar("kind", { length: 4 }).notNull(),
+  userId: varchar("user_id", { length: 191 }).notNull(),
+  request: text("request").notNull(),
+  expiresAt: ms("expires_at").notNull(),
+  usedAt: ms("used_at"),
+  usedBy: varchar("used_by", { length: 36 }),
+});
+
+export const mcpGrants = pgTable(
+  "mcp_grants",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    door: varchar("door", { length: 8 }).notNull(),
+    clientId: varchar("client_id", { length: 100 }).notNull(),
+    clientName: varchar("client_name", { length: 120 }).notNull(),
+    redirectHost: varchar("redirect_host", { length: 255 }).notNull(),
+    scope: varchar("scope", { length: 120 }).notNull(),
+    resource: varchar("resource", { length: 500 }).notNull(),
+    createdAt: ms("created_at").notNull(),
+    lastUsedAt: ms("last_used_at"),
+    revokedAt: ms("revoked_at"),
+    revokedReason: varchar("revoked_reason", { length: 20 }),
+  },
+  (t) => [index("mcp_grants_user_id_idx").on(t.userId)],
+);
+
+export const mcpTokens = pgTable(
+  "mcp_tokens",
+  {
+    hash: varchar("hash", { length: 64 }).primaryKey(),
+    grantId: varchar("grant_id", { length: 36 }).notNull(),
+    kind: varchar("kind", { length: 8 }).notNull(),
+    createdAt: ms("created_at").notNull(),
+    expiresAt: ms("expires_at").notNull(),
+    rotatedAt: ms("rotated_at"),
+    rotatedBy: varchar("rotated_by", { length: 36 }),
+  },
+  (t) => [index("mcp_tokens_grant_id_idx").on(t.grantId)],
+);
+
+export const mcpAudit = pgTable(
+  "mcp_audit",
+  {
+    id: varchar("id", { length: 36 }).primaryKey(),
+    at: ms("at").notNull(),
+    userId: varchar("user_id", { length: 191 }).notNull(),
+    door: varchar("door", { length: 8 }).notNull(),
+    clientName: varchar("client_name", { length: 120 }).notNull(),
+    tool: varchar("tool", { length: 64 }).notNull(),
+    kind: varchar("kind", { length: 8 }).notNull(),
+    ok: smallint("ok").notNull(),
+    detail: text("detail").notNull(),
+  },
+  (t) => [index("mcp_audit_at_idx").on(t.at), index("mcp_audit_user_id_idx").on(t.userId)],
 );
 
 // ---------- Types ----------

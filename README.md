@@ -230,6 +230,12 @@ Login sebagai **Admin** → menu **"Deployment & DB"**:
 
 ---
 
+## MCP (menyambungkan AI)
+
+Server MCP untuk kader/PPKBD ada di `/mcp`, untuk admin di `/mcp/admin`. Lihat [docs/MCP.md](docs/MCP.md).
+
+---
+
 ## 9. Struktur Proyek (Modular Monolith)
 
 ```

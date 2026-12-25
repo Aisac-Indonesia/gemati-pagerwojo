@@ -29,6 +29,13 @@ export default function LoginPage() {
         return;
       }
       toast(json.message || "Login berhasil!", "success");
+      // Kembali ke halaman yang meminta masuk (Sambungkan AI), hanya di situs ini.
+      const next = new URLSearchParams(window.location.search).get("next");
+      const back = next ? new URL(next, window.location.origin) : null;
+      if (back && back.origin === window.location.origin) {
+        window.location.assign(back.href);
+        return;
+      }
       router.push("/dashboard");
       router.refresh();
     } catch {

@@ -1,6 +1,8 @@
 import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { forActing } from "@/lib/mcp/kit/acting";
+import type { Me } from "@/lib/mcp/person";
 
 const secret = new TextEncoder().encode(
   process.env.SESSION_SECRET || "dev_secret_change_me"
@@ -51,9 +53,19 @@ export async function clearSessionCookie() {
   jar.delete(COOKIE);
 }
 
-export async function getSession(): Promise<SessionUser | null> {
+async function cookieSession(): Promise<SessionUser | null> {
   const jar = await cookies();
   return decryptSession(jar.get(COOKIE)?.value);
 }
+
+// Selama sebuah tool MCP berjalan (lib/mcp), orang yang menyambungkan AI-nya.
+export const getSession = forActing(cookieSession, async (p: Me): Promise<SessionUser> => ({
+  id: p.uid,
+  username: p.username,
+  nama: p.name,
+  role: p.role,
+  desa_id: p.desa_id,
+  desa_nama: p.desa_nama,
+}));
 
 export const SESSION_COOKIE = COOKIE;
